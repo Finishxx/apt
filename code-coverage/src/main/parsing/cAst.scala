@@ -63,3 +63,5 @@ case class IntegerLiteral(span: Span, value: Int) extends AstNode
 case class FloatLiteral(span: Span, value: Float) extends AstNode
 
 case class CharacterLiteral(span: Span, value: Char) extends AstNode
+
+case class StringLiteral(span: Span, value: String) extends AstNode

@@ -1,6 +1,15 @@
 package parser
 
-import ast.{CodeLoc, Comment, FloatLiteral, Identifier, IntegerLiteral, Span}
+import ast.{
+  CharacterLiteral,
+  CodeLoc,
+  Comment,
+  FloatLiteral,
+  Identifier,
+  IntegerLiteral,
+  Span,
+  StringLiteral
+}
 import cats.parse.{Parser, Parser0}
 import cats.parse.Rfc5234.*
 
@@ -42,14 +51,27 @@ val identifier: Parser[Identifier] =
   val idString: Parser[String] = (nonDigit ~ (nonDigit | digit).rep0).string
   span(idString).map(Identifier.apply)
 
-val intNum: Parser[IntegerLiteral] =
-  span(digit.repAs[Int]).map(IntegerLiteral.apply)
+val integerLiteral: Parser[IntegerLiteral] =
+  span(digit.repAs[String].map(_.toInt)).map(IntegerLiteral.apply)
 
 /** Let's use the easiest variant for now */
 val floatLiteral: Parser[FloatLiteral] =
   val floatNum: Parser[Float] =
-    (digit ~ digit.rep0 ~ Parser.charIn('.') ~ digit.rep0).string.map(_.toFloat)
+    (Parser.product01(digit.rep0, Parser.charIn('.')) ~ digit.rep0).string
+      .map(_.toFloat)
   span(floatNum).map(FloatLiteral.apply)
+
+/** Hopefully no escaping! */
+val characterLiteral: Parser[CharacterLiteral] =
+  span(char.surroundedBy(Parser.charIn('\''))).map(CharacterLiteral.apply)
+
+/** Hopefully no escape! */
+val stringLiteral: Parser[StringLiteral] =
+  val strQuot = Parser.char('"')
+  val stringChar: Parser[Char] = Parser.charWhere(_ != '"')
+  val strLit: Parser[String] =
+    (strQuot *> stringChar.repUntil0(strQuot) <* strQuot).map(_.mkString(""))
+  span(strLit).map(StringLiteral.apply)
 
 /** Just the supported ones */
 object Keywords:

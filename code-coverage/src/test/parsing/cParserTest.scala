@@ -59,6 +59,60 @@ class cParserTest extends AnyFreeSpec with should.Matchers with EitherValues:
     }
   }
 
+  "literals" - {
+    "integral" in {
+      integerLiteral.parseAll("a").isLeft should be(true)
+      integerLiteral.parseAll("").isLeft should be(true)
+      integerLiteral.parseAll("_").isLeft should be(true)
+      integerLiteral.parseAll("\n").isLeft should be(true)
+      integerLiteral.parseAll("12.").isLeft should be(true)
+      integerLiteral.parseAll(".2").isLeft should be(true)
+
+      integerLiteral.parseAll("1").value.value should be(1)
+      integerLiteral.parseAll("0").value.value should be(0)
+      integerLiteral.parseAll("4785192").value.value should be(4785192)
+
+    }
+    "float" in {
+      floatLiteral.parseAll("a").isLeft should be(true)
+      floatLiteral.parseAll("").isLeft should be(true)
+      floatLiteral.parseAll("_").isLeft should be(true)
+      floatLiteral.parseAll("\n").isLeft should be(true)
+      floatLiteral.parseAll("12").isLeft should be(true)
+      floatLiteral.parseAll("2").isLeft should be(true)
+
+      floatLiteral.parseAll(".12").value.value.toDouble should be(0.12 +- 0.2)
+      floatLiteral.parseAll("0.12").value.value.toDouble should be(0.12 +- 0.2)
+      floatLiteral.parseAll("12.12").value.value.toDouble should be(
+        12.12 +- 0.2
+      )
+    }
+    "character" in {
+      characterLiteral.parseAll("").isLeft should be(true)
+      characterLiteral.parseAll("'").isLeft should be(true)
+      characterLiteral.parseAll("''").isLeft should be(true)
+      characterLiteral.parseAll("'a '").isLeft should be(true)
+      characterLiteral.parseAll("'  '").isLeft should be(true)
+
+      characterLiteral.parseAll("'\n'").value.value should be ('\n')
+      characterLiteral.parseAll("' '").value.value should be (' ')
+      characterLiteral.parseAll("'@'").value.value should be ('@')
+      characterLiteral.parseAll("'a'").value.value should be ('a')
+      characterLiteral.parseAll("'2'").value.value should be ('2')
+    }
+    "string" in {
+      stringLiteral.parseAll("").isLeft should be(true)
+      stringLiteral.parseAll("\"").isLeft should be(true)
+      stringLiteral.parseAll("\" asdasdasd").isLeft should be(true)
+      stringLiteral.parseAll("asdasdasd\"").isLeft should be(true)
+
+      stringLiteral.parseAll("\"\"").value.value.length should be(0)
+      stringLiteral.parseAll("\"asd\"").value.value should be("asd")
+      stringLiteral.parseAll("\"asd\n\"").value.value should be("asd\n")
+    }
+
+  }
+
   "expressions" - {}
 
   "statements" - {}
