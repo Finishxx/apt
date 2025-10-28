@@ -1,1 +1,65 @@
+package ast
 
+trait Loc extends Ordered[Loc]:
+  def line: Int
+  def col: Int
+
+  override def toString: String = s"$line:$col"
+
+/**
+ * A source code location of an AST node.
+ *
+ * @param line
+ *   The line number.
+ * @param col
+ *   The column number.
+ */
+case class CodeLoc(line: Int, col: Int) extends Loc:
+  override def toString: String = s"$line:$col"
+
+  override def compare(that: Loc): Int =
+    val d = this.line - that.line
+    if d == 0 then this.col - that.col else d
+
+case class Span(start: Loc, end: Loc)
+
+/** A binary operator */
+enum BinaryOperator:
+  // toString is automatic
+  case +
+  case -
+  case *
+  case /
+  case ==
+  case !=
+  case >
+  case <
+  case <=
+  case >=
+object BinaryOperator:
+  def apply(s: String): BinaryOperator =
+    BinaryOperator.valueOf(s) // Throws different exception than BinaryOperator
+
+/** An unary operator */
+enum UnaryOperator:
+  // toString is automatic
+  case ++
+  case --
+  case *
+  case &
+  case !
+
+sealed abstract class AstNode:
+  def span: Span
+
+case class Include(span: Span) extends AstNode
+
+case class Comment(span: Span, content: String) extends AstNode
+
+case class Identifier(span: Span, name: String) extends AstNode
+
+case class IntegerLiteral(span: Span, value: Int) extends AstNode
+
+case class FloatLiteral(span: Span, value: Float) extends AstNode
+
+case class CharacterLiteral(span: Span, value: Char) extends AstNode

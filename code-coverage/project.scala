@@ -12,3 +12,4 @@
 // Testing
 //> using test.dep "org.scalactic::scalactic:3.2.19"
 //> using test.dep "org.scalatest::scalatest:3.2.19"
+//> using test.dep "com.lihaoyi::utest:0.9.1"

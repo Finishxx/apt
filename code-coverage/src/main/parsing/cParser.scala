@@ -1,0 +1,73 @@
+package parser
+
+import ast.{CodeLoc, Comment, FloatLiteral, Identifier, IntegerLiteral, Span}
+import cats.parse.{Parser, Parser0}
+import cats.parse.Rfc5234.*
+
+def span[A](parser: Parser[A]): Parser[(Span, A)] =
+  (Parser.product01(Parser.caret, parser) ~ Parser.caret).map {
+    case ((start, value), end) =>
+      (Span(CodeLoc(start.line, start.col), CodeLoc(end.line, end.col)), value)
+  }
+
+val newLine: Parser0[Unit] = lf | crlf | Parser.end
+
+val lineComment: Parser[String] =
+  Parser.string("//") *> (vchar | digit).repAs0[String] <* newLine
+
+val blockComment: Parser[String] =
+  Parser.string("/*") *> Parser.anyChar
+    .repUntil0(Parser.string("*/"))
+    .string <* Parser.string("*/")
+
+/**
+ * A "comment" is a sequence of characters beginning with a forward
+ * slash/asterisk combination (\/\*) that is treated as a single white-space
+ * character by the compiler and is otherwise ignored.
+ */
+val comment: Parser[Comment] =
+  span(lineComment.backtrack | blockComment).map(Comment.apply)
+
+/**
+ * Space, tab, line feed (newline), carriage return, form feed, and vertical tab
+ * characters are called "white-space characters".
+ */
+val whitespace: Parser[Unit] =
+  Parser.charIn(' ', '\t', '\n', '\r', '\f', 11).void | comment.void
+
+val nonDigit: Parser[Char] = alpha | Parser.charIn('_')
+
+/** identifier is nondigit | identifier nondigit | identifier digit */
+val identifier: Parser[Identifier] =
+  val idString: Parser[String] = (nonDigit ~ (nonDigit | digit).rep0).string
+  span(idString).map(Identifier.apply)
+
+val intNum: Parser[IntegerLiteral] =
+  span(digit.repAs[Int]).map(IntegerLiteral.apply)
+
+/** Let's use the easiest variant for now */
+val floatLiteral: Parser[FloatLiteral] =
+  val floatNum: Parser[Float] =
+    (digit ~ digit.rep0 ~ Parser.charIn('.') ~ digit.rep0).string.map(_.toFloat)
+  span(floatNum).map(FloatLiteral.apply)
+
+/** Just the supported ones */
+object Keywords:
+  val break: Parser[Unit] = Parser.string("auto")
+  val `case`: Parser[Unit] = Parser.string("case")
+  val char: Parser[Unit] = Parser.string("char")
+  val continue: Parser[Unit] = Parser.string("continue")
+  val double: Parser[Unit] = Parser.string("double")
+  val `else`: Parser[Unit] = Parser.string("else")
+  val float: Parser[Unit] = Parser.string("float")
+  val `for`: Parser[Unit] = Parser.string("for")
+  val `if`: Parser[Unit] = Parser.string("if")
+  val int: Parser[Unit] = Parser.string("int")
+  val long: Parser[Unit] = Parser.string("long")
+  val `return`: Parser[Unit] = Parser.string("return")
+  val short: Parser[Unit] = Parser.string("short")
+  val void: Parser[Unit] = Parser.string("short")
+  val `while`: Parser[Unit] = Parser.string("short")
+
+  val keywords: Parser[Unit] =
+    break | `case` | char | continue | double | `else` | float | `for` | `if` | int | long | `return` | short | void | `while`

@@ -1,6 +1,7 @@
 import mainargs.{ParserForMethods, TokensReader, arg, main}
 import os.Path
 
+
 implicit object PathRead extends TokensReader.Simple[os.Path]:
   def shortName = "path"
 
