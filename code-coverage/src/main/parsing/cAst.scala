@@ -56,21 +56,27 @@ trait Expression extends AstNode
 
 trait Statement extends AstNode
 
+case class BasicStatement(span: Span, value: String) extends Statement
+
 case class Block(span: Span, statements: List[Statement]) extends AstNode
 
 case class Include(span: Span) extends AstNode
 
 case class Comment(span: Span, content: String) extends AstNode
 
+case class CharacterLiteral(span: Span, value: Char) extends AstNode
+
+case class StringLiteral(span: Span, value: String) extends AstNode
+
+
+// Unused...
+/*
 case class Identifier(span: Span, name: String) extends AstNode
 
 case class IntegerLiteral(span: Span, value: Int) extends AstNode
 
 case class FloatLiteral(span: Span, value: Float) extends AstNode
 
-case class CharacterLiteral(span: Span, value: Char) extends AstNode
-
-case class StringLiteral(span: Span, value: String) extends AstNode
 
 case class Type(span: Span, string: String) extends AstNode
 
@@ -82,3 +88,4 @@ case class Fun(
   body: Block,
   `return`: Type
 ) extends AstNode
+*/

@@ -1,8 +1,19 @@
 package parser
 
-import ast.{Block, CharacterLiteral, CodeLoc, Comment, Expression, FloatLiteral, Fun, Identifier, IntegerLiteral, Span, Statement, StringLiteral}
+import ast.{
+  BasicStatement,
+  Block,
+  CharacterLiteral,
+  CodeLoc,
+  Comment,
+  Expression,
+  Span,
+  Statement,
+  StringLiteral
+}
 import cats.parse.{Parser, Parser0}
 import cats.parse.Rfc5234.*
+import sun.tools.jstat.Identifier
 
 def span[A](parser: Parser[A]): Parser[(Span, A)] =
   (Parser.product01(Parser.caret, parser) ~ Parser.caret).map {
@@ -35,10 +46,41 @@ val comment: Parser[Comment] =
 val whitespace: Parser[Unit] =
   Parser.charIn(' ', '\t', '\n', '\r', '\f', 11).void | comment.void
 
-val nonDigit: Parser[Char] = alpha | Parser.charIn('_')
+val ws: Parser[Unit] = whitespace.rep.void
 
+val ws0: Parser0[Unit] = whitespace.rep0.void
+
+/** Hopefully crazy no escaping! */
+val characterLiteral: Parser[CharacterLiteral] =
+  span(char.surroundedBy(Parser.charIn('\''))).map(CharacterLiteral.apply)
+
+/** Hopefully no crazy escaping and multi-line strings, please! */
+val stringLiteral: Parser[StringLiteral] =
+  val strQuot = Parser.char('"')
+  val strLit: Parser[String] =
+    (strQuot *> char.repUntil0(strQuot) <* strQuot).map(_.mkString(""))
+  span(strLit).map(StringLiteral.apply)
+
+/*val expression: Parser[Expression] = ???
+
+val block: Parser[Block] = ???*/
+
+/** Basically anything that ends with a ';' */
+val basicStatement: Parser[BasicStatement] =
+  val endOfStatement: Parser[Unit] = Parser.char(';')
+  // Try to get the ';' contained in strings and char literals out of the way first
+  val body =
+    characterLiteral.backtrack | stringLiteral.backtrack | Parser.anyChar
+
+  span(Parser.product01(body.repUntil0(endOfStatement), endOfStatement).string)
+    .map(BasicStatement.apply)
+
+// Unused, since for the assignment we require a truly rudimentary understanding
+// of the C language
+/*
 /** identifier is nondigit | identifier nondigit | identifier digit */
 val identifier: Parser[Identifier] =
+  val nonDigit: Parser[Char] = alpha | Parser.charIn('_')
   val idString: Parser[String] = (nonDigit ~ (nonDigit | digit).rep0).string
   span(idString).map(Identifier.apply)
 
@@ -52,22 +94,6 @@ val floatLiteral: Parser[FloatLiteral] =
       .map(_.toFloat)
   span(floatNum).map(FloatLiteral.apply)
 
-/** Hopefully no escaping! */
-val characterLiteral: Parser[CharacterLiteral] =
-  span(char.surroundedBy(Parser.charIn('\''))).map(CharacterLiteral.apply)
-
-/** Hopefully no escape and multi-line strings, please! */
-val stringLiteral: Parser[StringLiteral] =
-  val strQuot = Parser.char('"')
-  val strLit: Parser[String] =
-    (strQuot *> char.repUntil0(strQuot) <* strQuot).map(_.mkString(""))
-  span(strLit).map(StringLiteral.apply)
-
-val expression: Parser[Expression] = ???
-
-val statement: Parser[Statement] = ???
-
-val block: Parser[Block] = ???
 
 
 /** Just the supported ones */
@@ -90,3 +116,4 @@ object Keywords:
 
   val keywords: Parser[Unit] =
     break | `case` | char | continue | double | `else` | float | `for` | `if` | int | long | `return` | short | void | `while`
+ */
