@@ -63,11 +63,9 @@ case class BasicStatement(span: Span, value: String) extends Statement
 case class IfStatement(span: Span, body: Block, `else`: Option[Statement])
     extends Statement
 
-case class WhileStatement(span: Span, condition: String, body: Block)
-    extends Statement
+case class WhileStatement(span: Span, body: Block) extends Statement
 
-case class ForStatement(span: Span, condition: String, body: Block)
-    extends Statement
+case class ForStatement(span: Span, body: Block) extends Statement
 
 case class Block(span: Span, statements: List[Statement]) extends Statement
 

@@ -146,6 +146,22 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
             ) =>
       }
     }
+    "while" in {
+      whileStatement.parseAll("").isLeft should be(true)
+      whileStatement.parseAll("while").isLeft should be(true)
+      whileStatement.parseAll("while (").isLeft should be(true)
+      whileStatement.parseAll("while ()").isLeft should be(true)
+      whileStatement.parseAll("while (\")\" {}").isLeft should be(true)
+      whileStatement.parseAll("while () {").isLeft should be(true)
+      whileStatement.parseAll("while {\"}\"").isLeft should be(true)
+
+      whileStatement.parseAll("while () {}").isRight should be(true)
+      whileStatement.parseAll("while (asd) {}").isRight should be(true)
+      whileStatement.parseAll("while (\")\") {}").isRight should be(true)
+      whileStatement.parseAll("while (\')\') {}").isRight should be(true)
+      whileStatement.parseAll("while () {\"}\";}").isRight should be(true)
+      whileStatement.parseAll("while () {\'}\';}").isRight should be(true)
+    }
   }
 
   "expressions" - {}

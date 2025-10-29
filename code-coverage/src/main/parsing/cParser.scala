@@ -85,17 +85,29 @@ val blockStatement: P[Block] = P.defer {
   span(statements).map(Block.apply)
 }
 
-val ifStatement: P[IfStatement] = P.defer {
-  val ifKw = P.string("if")
+val condition: P[String] =
   val leftPar = P.string("(")
   val rightPar = P.string(")")
-  val condition =
-    ifKw ~ ws0 ~ leftPar ~ anyDiscardString.repUntil0(rightPar) ~ rightPar
+  (leftPar ~ anyDiscardString.repUntil0(rightPar) ~ rightPar).string
+
+val ifStatement: P[IfStatement] = P.defer {
+  val ifKw = P.string("if")
+
   val `else`: P[Statement] = P.string("else") *> ws0 *> statement
-  span(condition *> ws0 *> blockStatement ~ (ws0 *> `else`).?).map {
-    case (span, (block, el)) => IfStatement(span, block, el)
-  }
+  span(ifKw *> ws0 *> condition *> ws0 *> blockStatement ~ (ws0 *> `else`).?)
+    .map { case (span, (block, el)) =>
+      IfStatement(span, block, el)
+    }
 }
+
+val whileStatement: P[WhileStatement] = P.defer {
+  val whileKw = P.string("while")
+  span(whileKw *> ws0 *> condition *> ws0 *> blockStatement)
+    .map(WhileStatement.apply)
+}
+
+
+
 
 // Unused, since for the assignment we require a truly rudimentary understanding
 // of the C language
