@@ -1,5 +1,7 @@
 package ast
 
+import java.util.Optional
+
 trait Loc extends Ordered[Loc]:
   def line: Int
   def col: Int
@@ -58,7 +60,16 @@ trait Statement extends AstNode
 
 case class BasicStatement(span: Span, value: String) extends Statement
 
-case class Block(span: Span, statements: List[Statement]) extends AstNode
+case class IfStatement(span: Span, body: Block, `else`: Option[Statement])
+    extends Statement
+
+case class WhileStatement(span: Span, condition: String, body: Block)
+    extends Statement
+
+case class ForStatement(span: Span, condition: String, body: Block)
+    extends Statement
+
+case class Block(span: Span, statements: List[Statement]) extends Statement
 
 case class Include(span: Span) extends AstNode
 
@@ -67,7 +78,6 @@ case class Comment(span: Span, content: String) extends AstNode
 case class CharacterLiteral(span: Span, value: Char) extends AstNode
 
 case class StringLiteral(span: Span, value: String) extends AstNode
-
 
 // Unused...
 /*
@@ -88,4 +98,4 @@ case class Fun(
   body: Block,
   `return`: Type
 ) extends AstNode
-*/
+ */

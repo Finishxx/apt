@@ -1,5 +1,6 @@
 package parser
 
+import ast.BasicStatement
 import org.scalatest.*
 import freespec.*
 import matchers.*
@@ -71,7 +72,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
   }
 
   "statements" - {
-    "basicStatements" in {
+    "basic" in {
       basicStatement.parseAll("").isLeft should be(true)
       basicStatement.parseAll("a").isLeft should be(true)
       basicStatement.parseAll("asdasdas").isLeft should be(true)
@@ -82,6 +83,68 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       basicStatement.parseAll("a;").value.value should be("a;")
       basicStatement.parseAll("a \n   \t;").value.value should be("a \n   \t;")
       basicStatement.parseAll("a \n {}\t;").value.value should be("a \n {}\t;")
+    }
+
+    "if" in {
+      ifStatement.parseAll("").isLeft should be(true)
+      ifStatement.parseAll("if").isLeft should be(true)
+      ifStatement.parseAll("if ()").isLeft should be(true)
+      ifStatement.parseAll("if (\")\" {}").isLeft should be(true)
+      ifStatement.parseAll("if () {\"}\"").isLeft should be(true)
+      ifStatement.parseAll("if () {").isLeft should be(true)
+      ifStatement.parseAll("if(){}else").isLeft should be(true)
+      ifStatement.parseAll("if(){}else{").isLeft should be(true)
+
+      ifStatement.parseAll("if() {}").value.`else` should be(None)
+      ifStatement.parseAll("if(){}").value.`else` should be(None)
+      ifStatement.parseAll("if(){}else{}").value.`else` should matchPattern {
+        case Some(ast.Block(_, List())) =>
+      }
+      ifStatement.parseAll("if\n()\n\n\t{}").value.`else` should be(None)
+      ifStatement.parseAll("if(){\"}{\";}else{}").value should matchPattern {
+        case ast.IfStatement(
+              _,
+              ast.Block(_, List(BasicStatement(_, "\"}{\";"))),
+              Some(ast.Block(_, List()))
+            ) =>
+      }
+
+    }
+    "block" in {
+      blockStatement.parseAll("").isLeft should be(true)
+      blockStatement.parseAll("{").isLeft should be(true)
+      blockStatement.parseAll("}").isLeft should be(true)
+      blockStatement.parseAll("{ int a = 0;").isLeft should be(true)
+      blockStatement.parseAll("{ int a = '}';").isLeft should be(true)
+
+      val oneSimple =
+        blockStatement.parseAll("{ int a = '}';}").value.statements
+      oneSimple should have size 1
+      oneSimple.head should matchPattern {
+        case BasicStatement(_, "int a = '}';") =>
+      }
+
+      blockStatement.parseAll("{}").value.statements should be(Nil)
+      blockStatement.parseAll("{{}}").value.statements should matchPattern {
+        case List(ast.Block(_, List())) =>
+      }
+
+      blockStatement
+        .parseAll("{\n{\n}\n}")
+        .value
+        .statements should matchPattern { case List(ast.Block(_, List())) =>
+      }
+
+      blockStatement
+        .parseAll("{\nasd;\n{\nasd;\n}\nasd;\n}")
+        .value
+        .statements should matchPattern {
+        case List(
+              BasicStatement(_, "asd;"),
+              ast.Block(_, List(BasicStatement(_, "asd;"))),
+              BasicStatement(_, "asd;")
+            ) =>
+      }
     }
   }
 
