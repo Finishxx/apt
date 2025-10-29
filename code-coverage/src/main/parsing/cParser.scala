@@ -37,9 +37,27 @@ val comment: P[Comment] =
 val whitespace: P[Unit] =
   P.charIn(' ', '\t', '\n', '\r', '\f', 11).void | comment.void
 
+val nonNewLineWs: P[Unit] =
+  P.charIn(' ', '\t', 11).void
+
 val ws: P[Unit] = whitespace.rep.void
 
 val ws0: Parser0[Unit] = whitespace.rep0.void
+
+val include: P[Include] =
+  val start: P[Unit] = P.char('#') *> P.string("include") *> nonNewLineWs
+  val fileInclude: P[String] =
+    val delim = P.char('"')
+    start *> delim *> P.anyChar.repUntil(delim).string <* delim
+
+  val libraryInclude: P[String] =
+    val leftDelim = P.char('<')
+    val rightDelim = P.char('>')
+    start *> leftDelim *> P.anyChar.repUntil(rightDelim).string <* rightDelim
+
+  span(fileInclude).map(FileInclude.apply).backtrack | span(libraryInclude).map(
+    LibraryInclude.apply
+  )
 
 /** Hopefully crazy no escaping! */
 val characterLiteral: P[CharacterLiteral] =
@@ -74,6 +92,8 @@ val basicStatement: P[BasicStatement] =
 val statement: P[Statement] = P.defer {
   (ifStatement: P[Statement]).backtrack |
     (blockStatement: P[Statement]).backtrack |
+    (whileStatement: P[Statement]).backtrack |
+    (forStatement: P[Statement]).backtrack |
     (basicStatement: P[Statement]).backtrack
 }
 

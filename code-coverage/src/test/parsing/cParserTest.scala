@@ -200,13 +200,44 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
     "definition" in {
       functionDefinition.parseAll("a f() {}").isRight should be(true)
       functionDefinition.parseAll("a f(asdasd;\n) {}").isRight should be(true)
-      functionDefinition.parseAll("a f(asdasd;\n;)\n{\nasdasd;\n;}").isRight should be(true)
+      functionDefinition
+        .parseAll("a f(asdasd;\n;)\n{\nasdasd;\n;}")
+        .isRight should be(true)
       functionDefinition.parseAll("a f(\")\") {\"}\";}").isRight should be(true)
       functionDefinition.parseAll("a f(\')\') {\'}\';}").isRight should be(true)
     }
   }
 
-  "expressions" - {}
+  "includes" - {
+    "incorrect" in {
+      parser.include.parseAll("").isLeft should be(true)
+      parser.include.parseAll("a").isLeft should be(true)
+      parser.include.parseAll("#").isLeft should be(true)
+      parser.include.parseAll("#ynclude \"a.h\"").isLeft should be(true)
+      parser.include.parseAll("#include (a.h)").isLeft should be(true)
+      parser.include.parseAll("#include").isLeft should be(true)
+      parser.include.parseAll("#include\"a.h\"").isLeft should be(true)
+      parser.include.parseAll("#include\n\"a.h\"").isLeft should be(true)
+      parser.include.parseAll("#include\r\n\"a.h\"").isLeft should be(true)
+      parser.include.parseAll("#include<a.h>").isLeft should be(true)
+    }
+    "file" in {
+      parser.include.parseAll("#include \"a.h\"").value should matchPattern {
+        case ast.FileInclude(_, "a.h") =>
+      }
+      parser.include.parseAll("#include \"a\"").value should matchPattern {
+        case ast.FileInclude(_, "a") =>
+      }
+    }
+    "library" in {
+      parser.include.parseAll("#include <a.h>").value should matchPattern {
+        case ast.LibraryInclude(_, "a.h") =>
+      }
+      parser.include.parseAll("#include <a>").value should matchPattern {
+        case ast.LibraryInclude(_, "a") =>
+      }
+    }
+  }
 
   "programs" - {}
 
