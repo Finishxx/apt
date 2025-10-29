@@ -54,7 +54,17 @@ enum UnaryOperator:
 sealed abstract class AstNode:
   def span: Span
 
-trait Expression extends AstNode
+case class Comment(span: Span, content: String) extends AstNode
+
+case class CharacterLiteral(span: Span, value: Char) extends AstNode
+
+case class StringLiteral(span: Span, value: String) extends AstNode
+
+trait Include
+
+case class FileInclude(span: Span, value: String) extends Include
+
+case class LibraryInclude(span: Span, value: String) extends Include
 
 trait Statement extends AstNode
 
@@ -69,21 +79,13 @@ case class ForStatement(span: Span, body: Block) extends Statement
 
 case class Block(span: Span, statements: List[Statement]) extends Statement
 
-
 case class FunctionDefinition(span: Span, body: Option[Block]) extends AstNode
 
-trait Include
-
-case class FileInclude(span: Span, value: String) extends Include
-
-case class LibraryInclude(span: Span, value: String) extends Include
-
-case class Comment(span: Span, content: String) extends AstNode
-
-case class CharacterLiteral(span: Span, value: Char) extends AstNode
-
-case class StringLiteral(span: Span, value: String) extends AstNode
-
+case class File(
+  span: Span,
+  includes: List[Include],
+  functions: List[FunctionDefinition]
+) extends AstNode
 // Unused...
 /*
 case class Identifier(span: Span, name: String) extends AstNode
