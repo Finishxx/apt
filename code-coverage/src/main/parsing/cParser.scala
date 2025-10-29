@@ -1,15 +1,6 @@
 package parser
 
-import ast.{
-  CharacterLiteral,
-  CodeLoc,
-  Comment,
-  FloatLiteral,
-  Identifier,
-  IntegerLiteral,
-  Span,
-  StringLiteral
-}
+import ast.{Block, CharacterLiteral, CodeLoc, Comment, Expression, FloatLiteral, Fun, Identifier, IntegerLiteral, Span, Statement, StringLiteral}
 import cats.parse.{Parser, Parser0}
 import cats.parse.Rfc5234.*
 
@@ -65,13 +56,19 @@ val floatLiteral: Parser[FloatLiteral] =
 val characterLiteral: Parser[CharacterLiteral] =
   span(char.surroundedBy(Parser.charIn('\''))).map(CharacterLiteral.apply)
 
-/** Hopefully no escape! */
+/** Hopefully no escape and multi-line strings, please! */
 val stringLiteral: Parser[StringLiteral] =
   val strQuot = Parser.char('"')
-  val stringChar: Parser[Char] = Parser.charWhere(_ != '"')
   val strLit: Parser[String] =
-    (strQuot *> stringChar.repUntil0(strQuot) <* strQuot).map(_.mkString(""))
+    (strQuot *> char.repUntil0(strQuot) <* strQuot).map(_.mkString(""))
   span(strLit).map(StringLiteral.apply)
+
+val expression: Parser[Expression] = ???
+
+val statement: Parser[Statement] = ???
+
+val block: Parser[Block] = ???
+
 
 /** Just the supported ones */
 object Keywords:
