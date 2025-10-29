@@ -69,6 +69,9 @@ case class ForStatement(span: Span, body: Block) extends Statement
 
 case class Block(span: Span, statements: List[Statement]) extends Statement
 
+
+case class FunctionDefinition(span: Span, body: Option[Block]) extends AstNode
+
 case class Include(span: Span) extends AstNode
 
 case class Comment(span: Span, content: String) extends AstNode

@@ -112,6 +112,15 @@ val forStatement: P[ForStatement] = P.defer {
     .map(ForStatement.apply)
 }
 
+val functionDefinition: P[FunctionDefinition] =
+  span(
+    (P.anyChar.repUntil(ws) *> ws0 *> P.anyChar
+      .repUntil(
+        condition
+      )
+      .backtrack *> condition *> ws0) *>
+      (blockStatement.map(Some(_)) | P.char(';').as(None))
+  ).map(FunctionDefinition.apply)
 
 // Unused, since for the assignment we require a truly rudimentary understanding
 // of the C language

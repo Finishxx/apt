@@ -180,9 +180,33 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
     }
   }
 
-  "expressions" - {}
+  "functions" - {
+    "invalid" in {
+      functionDefinition.parseAll("").isLeft should be(true)
+      functionDefinition.parseAll("a f").isLeft should be(true)
+      functionDefinition.parseAll("a f(").isLeft should be(true)
+      functionDefinition.parseAll("a f()").isLeft should be(true)
+      functionDefinition.parseAll("a f() {").isLeft should be(true)
+      functionDefinition.parseAll("f() {}").isLeft should be(true)
+      functionDefinition.parseAll("f();").isLeft should be(true)
+    }
+    "declaration" in {
+      functionDefinition.parseAll("a f();").isRight should be(true)
+      functionDefinition.parseAll("a f(asd\n);").isRight should be(true)
+      functionDefinition.parseAll("a \nf(\n);").isRight should be(true)
+      functionDefinition.parseAll("a f(\")\");").isRight should be(true)
+      functionDefinition.parseAll("a f(\')\');").isRight should be(true)
+    }
+    "definition" in {
+      functionDefinition.parseAll("a f() {}").isRight should be(true)
+      functionDefinition.parseAll("a f(asdasd;\n) {}").isRight should be(true)
+      functionDefinition.parseAll("a f(asdasd;\n;)\n{\nasdasd;\n;}").isRight should be(true)
+      functionDefinition.parseAll("a f(\")\") {\"}\";}").isRight should be(true)
+      functionDefinition.parseAll("a f(\')\') {\'}\';}").isRight should be(true)
+    }
+  }
 
-  "functions" - {}
+  "expressions" - {}
 
   "programs" - {}
 
