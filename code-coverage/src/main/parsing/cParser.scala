@@ -106,7 +106,11 @@ val whileStatement: P[WhileStatement] = P.defer {
     .map(WhileStatement.apply)
 }
 
-
+val forStatement: P[ForStatement] = P.defer {
+  val forKw = P.string("for")
+  span(forKw *> ws0 *> condition *> ws0 *> blockStatement)
+    .map(ForStatement.apply)
+}
 
 
 // Unused, since for the assignment we require a truly rudimentary understanding
