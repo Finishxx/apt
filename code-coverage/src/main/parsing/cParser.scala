@@ -142,6 +142,18 @@ val functionDefinition: P[FunctionDefinition] =
       (blockStatement.map(Some(_)) | P.char(';').as(None))
   ).map(FunctionDefinition.apply)
 
+val file: Parser0[File] =
+  span0[(List[ast.Include], List[ast.FunctionDefinition])](
+    (ws0.with1 *> (include.backtrack | functionDefinition) <* ws0).rep0.map(
+      _.partitionMap[ast.Include, ast.FunctionDefinition] {
+        case inc: ast.Include            => Left(inc)
+        case fun: ast.FunctionDefinition => Right(fun)
+      }
+    )
+  ).map { case (span, (includes, functions)) =>
+    File(span, includes, functions)
+  }
+
 // Unused, since for the assignment we require a truly rudimentary understanding
 // of the C language
 /*

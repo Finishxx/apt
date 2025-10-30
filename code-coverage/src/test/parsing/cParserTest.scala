@@ -240,9 +240,21 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
   }
 
   "programs" - {
-    "invalid" in {}
+    "invalid" in {
+      file.parseAll("asd").isLeft should be(true)
+      file.parseAll("#include").isLeft should be(true)
+      file.parseAll("#include <\"").isLeft should be(true)
+      file.parseAll("a f() {").isLeft should be(true)
+      file.parseAll("a f() {} a g() {").isLeft should be(true)
+    }
 
-    "simple" in {}
+    "simple" in {
+      file.parseAll("").isRight should be(true)
+      file.parseAll("\na \nf()\n {}\n").isRight should be(true)
+      file.parseAll("a f(){}").isRight should be(true)
+      file.parseAll("#include \"hello\"a f() {}").isRight should be(true)
+      file.parseAll("#include \"hello\"a f() {asd; {}}a g() {}").isRight should be(true)
+    }
 
     "test1.c" in {
       val test1: String = """#include <stdio.h>
@@ -265,6 +277,8 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
         |    printf("Hello %d", doubler(6));
         |    return 0;
         |}""".stripMargin
+
+      //parser.parseAll()
     }
     "test2.c" in {
       val test2 = """#include <stdio.h>
