@@ -259,7 +259,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
     }
 
     "test1.c" in {
-      val test1: String = """#include <stdio.h>
+      val test: String = """#include <stdio.h>
         |
         |int my_global = 45;
         |
@@ -280,18 +280,18 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
         |    return 0;
         |}""".stripMargin
 
-      file.parseAll(test1).value should matchPattern {
+      file.parseAll(test).value should matchPattern {
         case ast.File(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
       }
 
-      file.parseAll(test1).value.functions.head should matchPattern {
+      file.parseAll(test).value.functions.head should matchPattern {
         case FunctionDefinition(
               _,
               Some(Block(_, BasicStatement(_, "return 0;") :: Nil))
             ) =>
       }
 
-      file.parseAll(test1).value.functions(1) should matchPattern {
+      file.parseAll(test).value.functions(1) should matchPattern {
         case FunctionDefinition(
               _,
               Some(
@@ -313,7 +313,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
             ) =>
       }
 
-      file.parseAll(test1).value.functions(2) should matchPattern {
+      file.parseAll(test).value.functions(2) should matchPattern {
         case FunctionDefinition(
               _,
               Some(
@@ -329,7 +329,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       }
     }
     "test2.c" in {
-      val test2 = """#include <stdio.h>
+      val test = """#include <stdio.h>
         |
         |long factorial(long n)
         |{
@@ -359,7 +359,78 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
         |    return 0;
         |}""".stripMargin
 
+      file.parseAll(test).value should matchPattern {
+        case ast.File(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
+      }
+
+      file.parseAll(test).value.functions.head should matchPattern {
+        case FunctionDefinition(
+              _,
+              Some(
+                Block(
+                  _,
+                  List(
+                    IfStatement(
+                      _,
+                      Block(_, List(BasicStatement(_, "return 1;"))),
+                      Some(
+                        Block(
+                          _,
+                          List(
+                            BasicStatement(_, "return n * factorial(n - 1);")
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            ) =>
+      }
+      file.parseAll(test).value.functions(1) should matchPattern {
+        case FunctionDefinition(
+              _,
+              Some(
+                Block(
+                  _,
+                  List(
+                    IfStatement(
+                      _,
+                      Block(
+                        _,
+                        List(
+                          BasicStatement(
+                            _,
+                            "printf(\"Please input a number.\\n\");"
+                          )
+                        )
+                      ),
+                      Some(
+                        Block(
+                          _,
+                          List(
+                            BasicStatement(_, "long n = 0;"),
+                            BasicStatement(
+                              _,
+                            "sscanf(argv[1], \"%ld\", &n);"
+                            ),
+                            BasicStatement(
+                              _,
+                              "printf(\"The factorial of %ld is %ld.\\n\", n, factorial(n));"
+                            )
+                          )
+                        )
+                      )
+                    ),
+                    BasicStatement(_, "return 0;")
+                  )
+                )
+              )
+            ) =>
+      }
+
     }
+
   }
 
   // Unused...
