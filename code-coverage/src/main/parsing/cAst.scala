@@ -81,6 +81,9 @@ case class Block(span: Span, statements: List[Statement]) extends Statement
 
 case class FunctionDefinition(span: Span, body: Option[Block]) extends AstNode
 
+/** Immediately discarded... */
+case class GlobalDeclaration(span: Span) extends AstNode
+
 case class File(
   span: Span,
   includes: List[Include],

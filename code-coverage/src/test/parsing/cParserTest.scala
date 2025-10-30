@@ -1,6 +1,6 @@
 package parser
 
-import ast.BasicStatement
+import ast.*
 import org.scalatest.*
 import freespec.*
 import matchers.*
@@ -253,7 +253,9 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       file.parseAll("\na \nf()\n {}\n").isRight should be(true)
       file.parseAll("a f(){}").isRight should be(true)
       file.parseAll("#include \"hello\"a f() {}").isRight should be(true)
-      file.parseAll("#include \"hello\"a f() {asd; {}}a g() {}").isRight should be(true)
+      file
+        .parseAll("#include \"hello\"a f() {asd; {}}a g() {}")
+        .isRight should be(true)
     }
 
     "test1.c" in {
@@ -278,7 +280,53 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
         |    return 0;
         |}""".stripMargin
 
-      //parser.parseAll()
+      file.parseAll(test1).value should matchPattern {
+        case ast.File(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
+      }
+
+      file.parseAll(test1).value.functions.head should matchPattern {
+        case FunctionDefinition(
+              _,
+              Some(Block(_, BasicStatement(_, "return 0;") :: Nil))
+            ) =>
+      }
+
+      file.parseAll(test1).value.functions(1) should matchPattern {
+        case FunctionDefinition(
+              _,
+              Some(
+                Block(
+                  _,
+                  List(
+                    BasicStatement(_, "int y = x + 1;"),
+                    ForStatement(
+                      _,
+                      Block(
+                        _,
+                        List(BasicStatement(_, "printf(\"%d\\n\", i);"))
+                      )
+                    ),
+                    BasicStatement(_, "return x * 2;")
+                  )
+                )
+              )
+            ) =>
+      }
+
+      file.parseAll(test1).value.functions(2) should matchPattern {
+        case FunctionDefinition(
+              _,
+              Some(
+                Block(
+                  _,
+                  List(
+                    BasicStatement(_, "printf(\"Hello %d\", doubler(6));"),
+                    BasicStatement(_, "return 0;")
+                  )
+                )
+              )
+            ) =>
+      }
     }
     "test2.c" in {
       val test2 = """#include <stdio.h>

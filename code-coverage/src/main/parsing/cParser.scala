@@ -144,7 +144,7 @@ val functionDefinition: P[FunctionDefinition] =
 
 val file: Parser0[File] =
   span0[(List[ast.Include], List[ast.FunctionDefinition])](
-    (ws0.with1 *> (include.backtrack | functionDefinition) <* ws0).rep0.map(
+    (ws0.with1 *> (include.backtrack | functionDefinition | basicStatement.void) <* ws0).rep0.map(
       _.partitionMap[ast.Include, ast.FunctionDefinition] {
         case inc: ast.Include            => Left(inc)
         case fun: ast.FunctionDefinition => Right(fun)
