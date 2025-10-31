@@ -1,4 +1,4 @@
-package parser
+package parsing
 
 import ast.*
 import org.scalatest.*
@@ -210,30 +210,30 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
 
   "includes" - {
     "incorrect" in {
-      parser.include.parseAll("").isLeft should be(true)
-      parser.include.parseAll("a").isLeft should be(true)
-      parser.include.parseAll("#").isLeft should be(true)
-      parser.include.parseAll("#ynclude \"a.h\"").isLeft should be(true)
-      parser.include.parseAll("#include (a.h)").isLeft should be(true)
-      parser.include.parseAll("#include").isLeft should be(true)
-      parser.include.parseAll("#include\"a.h\"").isLeft should be(true)
-      parser.include.parseAll("#include\n\"a.h\"").isLeft should be(true)
-      parser.include.parseAll("#include\r\n\"a.h\"").isLeft should be(true)
-      parser.include.parseAll("#include<a.h>").isLeft should be(true)
+      parsing.include.parseAll("").isLeft should be(true)
+      parsing.include.parseAll("a").isLeft should be(true)
+      parsing.include.parseAll("#").isLeft should be(true)
+      parsing.include.parseAll("#ynclude \"a.h\"").isLeft should be(true)
+      parsing.include.parseAll("#include (a.h)").isLeft should be(true)
+      parsing.include.parseAll("#include").isLeft should be(true)
+      parsing.include.parseAll("#include\"a.h\"").isLeft should be(true)
+      parsing.include.parseAll("#include\n\"a.h\"").isLeft should be(true)
+      parsing.include.parseAll("#include\r\n\"a.h\"").isLeft should be(true)
+      parsing.include.parseAll("#include<a.h>").isLeft should be(true)
     }
     "file" in {
-      parser.include.parseAll("#include \"a.h\"").value should matchPattern {
+      parsing.include.parseAll("#include \"a.h\"").value should matchPattern {
         case ast.FileInclude(_, "a.h") =>
       }
-      parser.include.parseAll("#include \"a\"").value should matchPattern {
+      parsing.include.parseAll("#include \"a\"").value should matchPattern {
         case ast.FileInclude(_, "a") =>
       }
     }
     "library" in {
-      parser.include.parseAll("#include <a.h>").value should matchPattern {
+      parsing.include.parseAll("#include <a.h>").value should matchPattern {
         case ast.LibraryInclude(_, "a.h") =>
       }
-      parser.include.parseAll("#include <a>").value should matchPattern {
+      parsing.include.parseAll("#include <a>").value should matchPattern {
         case ast.LibraryInclude(_, "a") =>
       }
     }

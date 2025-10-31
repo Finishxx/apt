@@ -1,4 +1,4 @@
-package parser
+package parsing
 
 import ast.*
 import cats.parse.Rfc5234.*
