@@ -136,20 +136,23 @@ val functionDefinition: P[FunctionDefinition] =
   span(
     (P.anyChar.repUntil(ws) *> ws0 *> P.anyChar
       .repUntil(
-        condition
+        ws | condition
       )
-      .backtrack *> condition *> ws0) *>
+      .backtrack
+      .string <* condition *> ws0) ~
       (blockStatement.map(Some(_)) | P.char(';').as(None))
-  ).map(FunctionDefinition.apply)
+  ).map { case (span, (name, body)) => FunctionDefinition(span, name, body) }
 
 val file: Parser0[File] =
   span0[(List[ast.Include], List[ast.FunctionDefinition])](
-    (ws0.with1 *> (include.backtrack | functionDefinition | basicStatement.void) <* ws0).rep0.map(
-      _.partitionMap[ast.Include, ast.FunctionDefinition] {
-        case inc: ast.Include            => Left(inc)
-        case fun: ast.FunctionDefinition => Right(fun)
-      }
-    )
+    (ws0.with1 *> (include.backtrack | functionDefinition.backtrack | basicStatement.void) <* ws0).rep0
+      .map(
+        _.filterNot(a => a.isInstanceOf[Unit])
+          .partitionMap[ast.Include, ast.FunctionDefinition] {
+            case inc: ast.Include            => Left(inc)
+            case fun: ast.FunctionDefinition => Right(fun)
+          }
+      )
   ).map { case (span, (includes, functions)) =>
     File(span, includes, functions)
   }

@@ -5,6 +5,7 @@ import java.util.Optional
 trait Loc extends Ordered[Loc]:
   def line: Int
   def col: Int
+  def lineStart: Loc
 
   override def toString: String = s"$line:$col"
 
@@ -18,12 +19,17 @@ trait Loc extends Ordered[Loc]:
  */
 case class CodeLoc(line: Int, col: Int) extends Loc:
   override def toString: String = s"$line:$col"
+  def lineStart: Loc = CodeLoc(line, 0)
 
   override def compare(that: Loc): Int =
     val d = this.line - that.line
     if d == 0 then this.col - that.col else d
 
-case class Span(start: Loc, end: Loc)
+case class Span(start: Loc, end: Loc):
+  def startLine: Int = start.line
+  def startCol: Int = start.col
+  def endLine: Int = end.line
+  def endCol: Int = end.col
 
 /** A binary operator */
 enum BinaryOperator:
@@ -66,7 +72,7 @@ case class FileInclude(span: Span, value: String) extends Include
 
 case class LibraryInclude(span: Span, value: String) extends Include
 
-trait Statement extends AstNode
+sealed trait Statement extends AstNode
 
 case class BasicStatement(span: Span, value: String) extends Statement
 
@@ -79,7 +85,8 @@ case class ForStatement(span: Span, body: Block) extends Statement
 
 case class Block(span: Span, statements: List[Statement]) extends Statement
 
-case class FunctionDefinition(span: Span, body: Option[Block]) extends AstNode
+case class FunctionDefinition(span: Span, name: String, body: Option[Block])
+    extends AstNode
 
 /** Immediately discarded... */
 case class GlobalDeclaration(span: Span) extends AstNode

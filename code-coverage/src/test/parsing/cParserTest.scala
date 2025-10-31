@@ -287,6 +287,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       file.parseAll(test).value.functions.head should matchPattern {
         case FunctionDefinition(
               _,
+              "test",
               Some(Block(_, BasicStatement(_, "return 0;") :: Nil))
             ) =>
       }
@@ -294,6 +295,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       file.parseAll(test).value.functions(1) should matchPattern {
         case FunctionDefinition(
               _,
+              "doubler",
               Some(
                 Block(
                   _,
@@ -316,6 +318,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       file.parseAll(test).value.functions(2) should matchPattern {
         case FunctionDefinition(
               _,
+              "main",
               Some(
                 Block(
                   _,
@@ -366,6 +369,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       file.parseAll(test).value.functions.head should matchPattern {
         case FunctionDefinition(
               _,
+              "factorial",
               Some(
                 Block(
                   _,
@@ -390,6 +394,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       file.parseAll(test).value.functions(1) should matchPattern {
         case FunctionDefinition(
               _,
+              "main",
               Some(
                 Block(
                   _,
@@ -412,7 +417,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
                             BasicStatement(_, "long n = 0;"),
                             BasicStatement(
                               _,
-                            "sscanf(argv[1], \"%ld\", &n);"
+                              "sscanf(argv[1], \"%ld\", &n);"
                             ),
                             BasicStatement(
                               _,
