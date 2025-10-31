@@ -2,13 +2,6 @@ package ast
 
 import java.util.Optional
 
-trait Loc extends Ordered[Loc]:
-  def line: Int
-  def col: Int
-  def lineStart: Loc
-
-  override def toString: String = s"$line:$col"
-
 /**
  * A source code location of an AST node.
  *
@@ -17,15 +10,15 @@ trait Loc extends Ordered[Loc]:
  * @param col
  *   The column number.
  */
-case class CodeLoc(line: Int, col: Int) extends Loc:
+case class CodeLoc(line: Int, col: Int) extends Ordered[CodeLoc]:
   override def toString: String = s"$line:$col"
-  def lineStart: Loc = CodeLoc(line, 0)
+  def lineStart: CodeLoc = CodeLoc(line, 0)
 
-  override def compare(that: Loc): Int =
+  override def compare(that: CodeLoc): Int =
     val d = this.line - that.line
     if d == 0 then this.col - that.col else d
 
-case class Span(start: Loc, end: Loc):
+case class Span(start: CodeLoc, end: CodeLoc):
   def startLine: Int = start.line
   def startCol: Int = start.col
   def endLine: Int = end.line
@@ -83,15 +76,15 @@ case class WhileStatement(span: Span, body: Block) extends Statement
 
 case class ForStatement(span: Span, body: Block) extends Statement
 
-case class Block(span: Span, statements: List[Statement]) extends Statement
+case class Block(span: Span, statements: List[Statement]) extends Statement:
+  def firstLoc: CodeLoc = span.start.copy(col = span.start.col + 1)
 
 case class FunctionDefinition(span: Span, name: String, body: Option[Block])
-    extends AstNode
+    extends AstNode:
+  val isDefined: Boolean = body.isDefined
 
-/** Immediately discarded... */
-case class GlobalDeclaration(span: Span) extends AstNode
 
-case class File(
+case class Source(
   span: Span,
   includes: List[Include],
   functions: List[FunctionDefinition]

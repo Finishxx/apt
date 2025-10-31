@@ -281,7 +281,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
         |}""".stripMargin
 
       file.parseAll(test).value should matchPattern {
-        case ast.File(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
+        case ast.Source(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
       }
 
       file.parseAll(test).value.functions.head should matchPattern {
@@ -363,7 +363,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
         |}""".stripMargin
 
       file.parseAll(test).value should matchPattern {
-        case ast.File(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
+        case ast.Source(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
       }
 
       file.parseAll(test).value.functions.head should matchPattern {

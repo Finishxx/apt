@@ -143,7 +143,7 @@ val functionDefinition: P[FunctionDefinition] =
       (blockStatement.map(Some(_)) | P.char(';').as(None))
   ).map { case (span, (name, body)) => FunctionDefinition(span, name, body) }
 
-val file: Parser0[File] =
+val file: Parser0[Source] =
   span0[(List[ast.Include], List[ast.FunctionDefinition])](
     (ws0.with1 *> (include.backtrack | functionDefinition.backtrack | basicStatement.void) <* ws0).rep0
       .map(
@@ -154,7 +154,7 @@ val file: Parser0[File] =
           }
       )
   ).map { case (span, (includes, functions)) =>
-    File(span, includes, functions)
+    Source(span, includes, functions)
   }
 
 // Unused, since for the assignment we require a truly rudimentary understanding
