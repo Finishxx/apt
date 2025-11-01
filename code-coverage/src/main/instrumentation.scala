@@ -1,6 +1,7 @@
 package instrumentation
 
 import ast.*
+import os.RelPath
 import parsing.*
 
 case class File(path: os.Path, content: String)
@@ -27,11 +28,26 @@ case class InstrumentedFile(
   val name: String = path.last
 
   /** Identifies the file e.g., main */
-  val id: String = path.baseName
+  private val id: String = path.baseName
 
-extension (file: InstrumentedFile)
-  def mangled: String = s"instrument__${file.id}"
-  def `import`: String = s"#include \"${file.name}\""
+  /** Mangled name */
+  val mangled: String = s"instrument__$id"
+
+  /** Number of lines in the original file */
+  val originalLines: Int = content.linesIterator.toArray.length
+
+  /** Number of instrumented lines */
+  val instrumentedLines: Int = instrumentationSites.size
+
+  /** Identifier of the hit counter */
+  val counterId: String = s"$mangled"
+
+  /** Definition of the counter */
+  val counterDefinition: String = s"int $counterId[$originalLines];"
+
+  /** Function to initialize the file */
+  val initCounter: String =
+    s"void ${mangled}__init() {for (int i = 0; i < $originalLines; i++) {$counterId[i] = 0;}}"
 
 val instrumentationFile: String = "instrumentation.c"
 val instrumentationSetup: String = "instrumentation_setup();"
@@ -39,7 +55,7 @@ val instrumentationSetupImport: String =
   s"#include \"$instrumentationFile\""
 
 /** Given files and their contents return instrumented contents */
-def instrument(sources: List[(os.Path, String)]): List[(os.Path, String)] =
+def instrument(sources: List[(os.Path, String)]): List[(RelPath, String)] =
   assume(sources.nonEmpty)
   // Parse sources
   val files: List[File] = sources.map(File.apply)
@@ -55,11 +71,64 @@ def instrument(sources: List[(os.Path, String)]): List[(os.Path, String)] =
     else mains.headOption.getOrElse(throw Exception("No main function found!"))
   if !main._2.isDefined then throw Exception("Undefined main!")
   // Find out where to put instrumentation
-  val described = parsed.map(describeFile)
+  val described: List[InstrumentedFile] = parsed.map(describeFile)
   // Instrument main with setup code
-  ???
-  // Instrument all files
-  ???
+  described.map(file =>
+    RelPath(file.name) -> {
+      val res = instrumentFile(file)
+      if file.path == main._1.path then setupMain(res, main._2)
+      else res
+    }
+  ) :+ setupInstrumentation(described)
+
+def setupInstrumentation(files: List[InstrumentedFile]): (RelPath, String) =
+  val includes: String =
+    "#include <stdio.h>\n#include <stdlib.h>\n" ++ "\n"
+
+  val initializations: String = files
+    .map(file => s"${file.counterDefinition}\n${file.initCounter}\n")
+    .mkString("\n")
+
+  val scaffold: String =
+    s"""
+     |void print_result(int* hits, int linesTotal, int instrumentedLines, char* filename) {
+     |  int linesHitCount = 0;
+     |  printf("SF:tests/%s\\n", filename);
+     |
+     |  for (int i = 0; i < linesTotal; i++) {
+     |    if (hits[i] == 0)
+     |      continue;
+     |
+     |    linesHitCount++;
+     |    printf("DA:%d,%d\\n", i + 1, hits[i]);
+     |  }
+     |  printf("LH:%d\\n", linesHitCount);
+     |  printf("LF:%d\\}", instrumentedLines);
+     |  printf("end_of_record\\n");
+     |}
+     |
+     |
+     |void instrumentation_atexit() {
+     |  printf("TN:test\\n");
+     |
+     |  ${files
+        .map(file =>
+          s"print_result(${file.counterId}, ${file.originalLines}, ${file.instrumentedLines}, \"${file.name}\");"
+        )
+        .mkString("\n") ++ "\n"}
+     |
+     |}
+     |
+     |void instrumentation_setup() {
+     | ${files.map(file => s"${file.mangled}__init();").mkString("\n") ++ "\n"}
+     | atexit(instrumentation_atexit);
+     |}
+     |
+     |
+     |
+     |""".stripMargin
+
+  RelPath(instrumentationFile) -> (includes ++ initializations ++ scaffold)
 
 /**
  * Applies the [[instrumentation]] string to the [[content]] at given
@@ -83,7 +152,8 @@ def applyInstrumentation(
 def instrumentFile(file: InstrumentedFile): String =
   val instrumented =
     file.instrumentationSites.foldRight(file.content)((loc, content) =>
-      val instrumentation = s"${file.mangled}[${loc.line}]++;"
+      // line + 2, because we are a) numbering from 0 in loc b) #include "instrumentation.c"
+      val instrumentation = s"${file.mangled}[${loc.line + 2}]++;"
       applyInstrumentation(instrumentation, content, loc)
     )
   s"$instrumentationSetupImport\n" ++ instrumented
@@ -93,7 +163,11 @@ def setupMain(content: String, main: FunctionDefinition): String =
   applyInstrumentation(
     "instrumentation_setup();",
     content,
-    main.body.get.afterBracket
+    // The #include "instrumentation.c" is already added! => +1 line
+    {
+      val afterBracket = main.body.get.afterBracket
+      afterBracket.copy(line = afterBracket.line + 1)
+    }
   )
 
 def describeFile(file: ParsedFile): InstrumentedFile =
@@ -141,10 +215,3 @@ def sites(node: AstNode): List[CodeLoc] =
         case ForStatement(span, body) =>
           (span.start.lineStart :: sites(body)).distinct
         case Block(span, statements) => statements.flatMap(sites).distinct
-
-// Create a new file where we keep the instrumentation code
-
-def initializeLineCounter(fileName: String, lineCount: Int): String =
-  s"for (int i = 0; i < $lineCount; i++) { $fileName[i] = 0; }"
-
-// Add a line to the main initializing the instrumentation
