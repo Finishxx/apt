@@ -81,19 +81,20 @@ def applyInstrumentation(
 
 /** Instruments a file - adds the line counting and import */
 def instrumentFile(file: InstrumentedFile): String =
-  val instrumented = file.instrumentationSites.foldRight(file.content)((loc, content) =>
-    val instrumentation = s"${file.mangled}[${loc.line}]++;"
-    applyInstrumentation(instrumentation, content, loc)
-  )
+  val instrumented =
+    file.instrumentationSites.foldRight(file.content)((loc, content) =>
+      val instrumentation = s"${file.mangled}[${loc.line}]++;"
+      applyInstrumentation(instrumentation, content, loc)
+    )
   s"$instrumentationSetupImport\n" ++ instrumented
 
 /** Instruments the main - adds the initial call */
-def setupMain(file: InstrumentedFile, main: FunctionDefinition): String =
-  val instrumentationSetup: String = "instrumentation_setup();"
-  ???
-
-/** Calculates the setup file */
-def setupFile(files: List[InstrumentedFile]): String = ???
+def setupMain(content: String, main: FunctionDefinition): String =
+  applyInstrumentation(
+    "instrumentation_setup();",
+    content,
+    main.body.get.afterBracket
+  )
 
 def describeFile(file: ParsedFile): InstrumentedFile =
   // !!! Need to distinct them to remove the cases `if () {asd;}`
@@ -119,13 +120,13 @@ def sites(node: AstNode): List[CodeLoc] =
         case None => Nil
         // When the function is empty, put it right after `{`
         case Some(block @ Block(_, Nil)) =>
-          List(block.firstLoc)
+          List(block.afterBracket)
         case Some(body) =>
           // Distinct to remove duplicate sites before function definition
           val bodySites = sites(body).distinct
           // Need to move the start to after the function definition
           if bodySites.headOption.exists(_.line == span.startLine) then
-            body.firstLoc :: bodySites.tail
+            body.afterBracket :: bodySites.tail
           else bodySites
     case Comment(_, _)          => Nil
     case CharacterLiteral(_, _) => Nil

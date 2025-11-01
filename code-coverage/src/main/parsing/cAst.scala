@@ -77,7 +77,8 @@ case class WhileStatement(span: Span, body: Block) extends Statement
 case class ForStatement(span: Span, body: Block) extends Statement
 
 case class Block(span: Span, statements: List[Statement]) extends Statement:
-  def firstLoc: CodeLoc = span.start.copy(col = span.start.col + 1)
+  /** First location in a block which */
+  def afterBracket: CodeLoc = span.start.copy(col = span.start.col + 1)
 
 case class FunctionDefinition(span: Span, name: String, body: Option[Block])
     extends AstNode:
