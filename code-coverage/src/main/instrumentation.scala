@@ -5,6 +5,15 @@ import parsing.*
 
 case class File(path: os.Path, content: String)
 
+def parseFile(file: File): ParsedFile =
+  ParsedFile(
+    file.path,
+    file.content,
+    source
+      .parseAll(file.content)
+      .getOrElse(throw Exception(s"Couldn't parse ${file.path}!"))
+  )
+
 case class ParsedFile(path: os.Path, content: String, source: Source):
   val file: File = File(path, content)
 
@@ -21,7 +30,7 @@ case class InstrumentedFile(
   val id: String = path.baseName
 
 extension (file: InstrumentedFile)
-  def mangle: String = s"instrument__${file.id}"
+  def mangled: String = s"instrument__${file.id}"
   def `import`: String = s"#include \"${file.name}\""
 
 val instrumentationFile: String = "instrumentation.c"
@@ -34,15 +43,7 @@ def instrument(sources: List[(os.Path, String)]): List[(os.Path, String)] =
   assume(sources.nonEmpty)
   // Parse sources
   val files: List[File] = sources.map(File.apply)
-  val parsed: List[ParsedFile] = files.map(file =>
-    ParsedFile(
-      file.path,
-      file.content,
-      source
-        .parseAll(file.content)
-        .getOrElse(throw Exception(s"Couldn't parse ${file.path}!"))
-    )
-  )
+  val parsed: List[ParsedFile] = files.map(parseFile)
   // Find the main function
   val mains: List[(ParsedFile, FunctionDefinition)] = parsed
     .flatMap(file => file.source.functions.map(file -> _))
@@ -79,7 +80,12 @@ def applyInstrumentation(
   newLines.mkString("\n") ++ "\n"
 
 /** Instruments a file - adds the line counting and import */
-def instrumentFile(file: InstrumentedFile): String = ???
+def instrumentFile(file: InstrumentedFile): String =
+  val instrumented = file.instrumentationSites.foldRight(file.content)((loc, content) =>
+    val instrumentation = s"${file.mangled}[${loc.line}]++;"
+    applyInstrumentation(instrumentation, content, loc)
+  )
+  s"$instrumentationSetupImport\n" ++ instrumented
 
 /** Instruments the main - adds the initial call */
 def setupMain(file: InstrumentedFile, main: FunctionDefinition): String =
@@ -136,9 +142,6 @@ def sites(node: AstNode): List[CodeLoc] =
         case Block(span, statements) => statements.flatMap(sites).distinct
 
 // Create a new file where we keep the instrumentation code
-
-val instrumentationFileName: String = "instrumentation.c"
-val instrumentationFileInclude: String = "#include \"instrumentation.c\""
 
 def initializeLineCounter(fileName: String, lineCount: Int): String =
   s"for (int i = 0; i < $lineCount; i++) { $fileName[i] = 0; }"

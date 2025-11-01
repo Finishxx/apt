@@ -182,11 +182,114 @@ class instrumentationTest extends AnyFreeSpec, should.Matchers, EitherValues:
     val file1: os.Path = os.Path(fileName1)
     val file2: os.Path = os.Path(fileName2)
 
-    /** Mangles the name of the file */
-    def mangle(fileId: String): String = s"instrument__$fileId"
+    def lineCounter(file: InstrumentedFile, line: Int): String =
+      s"${file.mangled}[$line]++;"
 
-    def lineCounter(fileId: String, line: Int): String =
-      s"${mangle(fileId)}[$line]++;"
+    "instrumentFile" - {
+      val parsed = parseFile(File(file1, testing.cFile1))
+      "empty" in {
+        instrumentFile(
+          InstrumentedFile(parsed.path, parsed.content, parsed.source, List())
+        ) should be("#include \"instrumentation.c\"\n" ++ parsed.content)
+      }
+      "one line function" in {
+        val file = InstrumentedFile(
+          parsed.path,
+          parsed.content,
+          parsed.source,
+          List(CodeLoc(4, 13))
+        )
+        val result: String =
+          """#include "instrumentation.c"
+            |#include <stdio.h>
+            |
+            |int my_global = 45;
+            |
+            |int test() { instrument__main[4]++;return 0; }
+            |int doubler(int x)
+            |{
+            |    int y = x + 1;
+            |    for (int i = 0; i < 10; i++)
+            |    {
+            |        printf("%d\n", i);
+            |    }
+            |    return x * 2;
+            |}
+            |
+            |int main(int argc, char **argv)
+            |{
+            |    printf("Hello %d", doubler(6));
+            |    return 0;
+            |}
+            |""".stripMargin
+        instrumentFile(file) should be(result)
+      }
+      "inside block" in {
+        val file = InstrumentedFile(
+          parsed.path,
+          parsed.content,
+          parsed.source,
+          List(CodeLoc(10, 0))
+        )
+        val result: String =
+          """#include "instrumentation.c"
+            |#include <stdio.h>
+            |
+            |int my_global = 45;
+            |
+            |int test() { return 0; }
+            |int doubler(int x)
+            |{
+            |    int y = x + 1;
+            |    for (int i = 0; i < 10; i++)
+            |    {
+            |instrument__main[10]++;        printf("%d\n", i);
+            |    }
+            |    return x * 2;
+            |}
+            |
+            |int main(int argc, char **argv)
+            |{
+            |    printf("Hello %d", doubler(6));
+            |    return 0;
+            |}
+            |""".stripMargin
+        instrumentFile(file) should be(result)
+      }
+      "in two functions" in {
+        val file = InstrumentedFile(
+          parsed.path,
+          parsed.content,
+          parsed.source,
+          List(CodeLoc(4, 13), CodeLoc(10, 0))
+        )
+        val result: String =
+          """#include "instrumentation.c"
+            |#include <stdio.h>
+            |
+            |int my_global = 45;
+            |
+            |int test() { instrument__main[4]++;return 0; }
+            |int doubler(int x)
+            |{
+            |    int y = x + 1;
+            |    for (int i = 0; i < 10; i++)
+            |    {
+            |instrument__main[10]++;        printf("%d\n", i);
+            |    }
+            |    return x * 2;
+            |}
+            |
+            |int main(int argc, char **argv)
+            |{
+            |    printf("Hello %d", doubler(6));
+            |    return 0;
+            |}
+            |""".stripMargin
+        instrumentFile(file) should be(result)
+      }
+
+    }
 
     "invalid" - {
       "empty" in {
