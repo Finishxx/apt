@@ -45,14 +45,17 @@ case class InstrumentedFile(
   /** Definition of the counter */
   val counterDefinition: String = s"int $counterId[$originalLines];"
 
-  /** Function to initialize the file */
-  val initCounter: String =
+  val initCounterDeclaration: String =
+    s"void ${mangled}__init();"
+
+  val initCounterDefinition: String =
     s"void ${mangled}__init() {for (int i = 0; i < $originalLines; i++) {$counterId[i] = 0;}}"
 
-val instrumentationFile: String = "instrumentation.c"
+val instrumentationSource: String = "instrumentation.c"
+val instrumentationHeader: String = "instrumentation.h"
 val instrumentationSetup: String = "instrumentation_setup();"
-val instrumentationSetupImport: String =
-  s"#include \"$instrumentationFile\""
+val instrumentationHeaderImport: String =
+  s"#include \"$instrumentationHeader\""
 
 /** Given files and their contents return instrumented contents */
 def instrument(sources: List[(os.Path, String)]): List[(RelPath, String)] =
@@ -79,18 +82,37 @@ def instrument(sources: List[(os.Path, String)]): List[(RelPath, String)] =
       if file.path == main._1.path then setupMain(res, main._2)
       else res
     }
-  ) :+ setupInstrumentation(described)
+  ) ++ setupInstrumentation(described)
 
-def setupInstrumentation(files: List[InstrumentedFile]): (RelPath, String) =
-  val includes: String =
-    "#include <stdio.h>\n#include <stdlib.h>\n" ++ "\n"
+def setupInstrumentation(
+  files: List[InstrumentedFile]
+): List[(RelPath, String)] =
 
-  val initializations: String = files
-    .map(file => s"${file.counterDefinition}\n${file.initCounter}\n")
-    .mkString("\n")
-
-  val scaffold: String =
+  val headerFile: String =
     s"""
+      |#ifndef INSTRUMENTATION_H
+      |#define INSTRUMENTATION_H
+      |
+      |
+      |${files
+        .map(file =>
+          s"extern ${file.counterDefinition}\n${file.initCounterDeclaration}\n"
+        )
+        .mkString("\n")}
+      |
+      |void print_result(int* hits, int linesTotal, int instrumentedLines, char* filename);
+      |void instrumentation_atexit();
+      |void instrumentation_setup();
+      |#endif
+      |""".stripMargin
+
+  val sourceFile: String =
+    s"""
+     |#include <stdio.h>
+     |#include <stdlib.h>
+     |#include "instrumentation.h"
+     |${files.map(file => s"${file.counterDefinition}\n${file.initCounterDefinition}\n").mkString("\n")}
+     |
      |void print_result(int* hits, int linesTotal, int instrumentedLines, char* filename) {
      |  int linesHitCount = 0;
      |  printf("SF:tests/%s\\n", filename);
@@ -100,10 +122,10 @@ def setupInstrumentation(files: List[InstrumentedFile]): (RelPath, String) =
      |      continue;
      |
      |    linesHitCount++;
-     |    printf("DA:%d,%d\\n", i + 1, hits[i]);
+     |    printf("DA:%d,%d\\n", i, hits[i]);
      |  }
      |  printf("LH:%d\\n", linesHitCount);
-     |  printf("LF:%d\\}", instrumentedLines);
+     |  printf("LF:%d\\n", instrumentedLines);
      |  printf("end_of_record\\n");
      |}
      |
@@ -128,7 +150,10 @@ def setupInstrumentation(files: List[InstrumentedFile]): (RelPath, String) =
      |
      |""".stripMargin
 
-  RelPath(instrumentationFile) -> (includes ++ initializations ++ scaffold)
+  List(
+    RelPath(instrumentationSource) -> sourceFile,
+    RelPath(instrumentationHeader) -> headerFile
+  )
 
 /**
  * Applies the [[instrumentation]] string to the [[content]] at given
@@ -152,11 +177,11 @@ def applyInstrumentation(
 def instrumentFile(file: InstrumentedFile): String =
   val instrumented =
     file.instrumentationSites.foldRight(file.content)((loc, content) =>
-      // line + 2, because we are a) numbering from 0 in loc b) #include "instrumentation.c"
-      val instrumentation = s"${file.mangled}[${loc.line + 2}]++;"
+      // line + 2, because we are wasting line by #include "instrumentation.c"
+      val instrumentation = s"${file.mangled}[${loc.line + 1}]++;"
       applyInstrumentation(instrumentation, content, loc)
     )
-  s"$instrumentationSetupImport\n" ++ instrumented
+  s"$instrumentationHeaderImport\n" ++ instrumented
 
 /** Instruments the main - adds the initial call */
 def setupMain(content: String, main: FunctionDefinition): String =
