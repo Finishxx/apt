@@ -112,7 +112,7 @@ class instrumentationTest extends AnyFreeSpec, should.Matchers, EitherValues:
     }
 
     "source" in {
-      def parse(what: String): Source = file.parseAll(what).value
+      def parse(what: String): Source = source.parseAll(what).value
 
       val test1 = ""
       sites(parse(test1)) shouldBe empty
@@ -141,10 +141,98 @@ class instrumentationTest extends AnyFreeSpec, should.Matchers, EitherValues:
     }
   }
 
-  "describeFile" - {
+  "applyInstrumentation" - {
+    "invalid" in {
+      an[Any] should be thrownBy (applyInstrumentation(
+        "",
+        "",
+        CodeLoc(1, 0)
+      ))
+      an[Any] should be thrownBy (applyInstrumentation(
+        "",
+        "",
+        CodeLoc(0, 1)
+      ))
+      an[Any] should be thrownBy (applyInstrumentation(
+        "",
+        "",
+        CodeLoc(1, 1)
+      ))
+    }
+    "valid" - {
+      "empty line" in {
+        val test: String = "int hello(){}\n\n"
+        val result: String = "int hello(){}\nhello;\n"
+        applyInstrumentation("hello;", test, CodeLoc(1, 0)) should be(result)
+      }
+      "inside function" in {
+        val test: String = "int hello(){}\n\n"
+        val result: String = "int hello(){hello;}\n\n"
 
+        applyInstrumentation("hello;", test, CodeLoc(0, 12)) should be(result)
+      }
+    }
   }
 
   "instrument" - {
-    "invalid" in {}
+    val fileId1: String = "main"
+    val fileId2: String = "lib"
+    val fileName1: String = "/" ++ fileId1 ++ ".c"
+    val fileName2: String = "/" ++ fileId2 ++ ".c"
+    val file1: os.Path = os.Path(fileName1)
+    val file2: os.Path = os.Path(fileName2)
+
+    /** Mangles the name of the file */
+    def mangle(fileId: String): String = s"instrument__$fileId"
+
+    def lineCounter(fileId: String, line: Int): String =
+      s"${mangle(fileId)}[$line]++;"
+
+    "invalid" - {
+      "empty" in {
+        an[Any] should be thrownBy instrument(Nil)
+      }
+      "no main" in {
+        an[Any] should be thrownBy instrument(List(file1 -> ""))
+        an[Any] should be thrownBy instrument(List(file1 -> "a fun() {}"))
+        an[Any] should be thrownBy instrument(
+          List(file1 -> "asd fun() {}\nhello fin() {}")
+        )
+      }
+      "main just declared" in {
+        an[Any] should be thrownBy instrument(
+          List(file1 -> "int main();")
+        )
+        an[Any] should be thrownBy instrument(
+          List(file1 -> "int main();\nhello fin() {}")
+        )
+      }
+      "multiple main definitions" in {
+        an[Any] should be thrownBy instrument(
+          List(file1 -> "int main() {}", file2 -> "int main() {}")
+        )
+      }
+    }
+    "main declared multiple times with one definition is fine" in {
+      an[Any] should be thrownBy instrument(
+        List(file1 -> "int main() {}", file2 -> "int main();")
+      )
+    }
+    "file" - {
+      // instrumentFile(InstrumentedFile)
+    }
+
+    "system" - {
+      val test1: String = testing.cFile1
+      val test2: String = testing.cFile2
+
+      "empty main" ignore { // TODO: Finish later...
+        instrument(List(file1 -> "int main() {}")) should be(
+          List(file1 -> "int main() {main}")
+        )
+      }
+      "test1" in {}
+
+      "test2" in {}
+    }
   }

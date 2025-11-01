@@ -3,22 +3,53 @@ package instrumentation
 import ast.*
 import parsing.*
 
-/** Calculates how to instrument each file found in [[sourceDir]] */
-def instrument(sourceDir: os.Path): (os.Path, String) =
+case class File(path: os.Path, content: String)
+
+case class ParsedFile(path: os.Path, content: String, source: Source):
+  val file: File = File(path, content)
+
+case class InstrumentedFile(
+  path: os.Path,
+  content: String,
+  source: Source,
+  instrumentationSites: List[CodeLoc]
+):
+  /** File name e.g., main.c */
+  val name: String = path.last
+
+  /** Identifies the file e.g., main */
+  val id: String = path.baseName
+
+extension (file: InstrumentedFile)
+  def mangle: String = s"instrument__${file.id}"
+  def `import`: String = s"#include \"${file.name}\""
+
+val instrumentationFile: String = "instrumentation.c"
+val instrumentationSetup: String = "instrumentation_setup();"
+val instrumentationSetupImport: String =
+  s"#include \"$instrumentationFile\""
+
+/** Given files and their contents return instrumented contents */
+def instrument(sources: List[(os.Path, String)]): List[(os.Path, String)] =
+  assume(sources.nonEmpty)
   // Parse sources
-  val sources = os.list(sourceDir).filter(os.isFile).filter(_.endsWith(".c"))
-  val parsed = sources.map(f =>
-    f -> file
-      .parseAll(os.read(f))
-      .getOrElse(throw Exception(s"Couldn't parse $f!"))
+  val files: List[File] = sources.map(File.apply)
+  val parsed: List[ParsedFile] = files.map(file =>
+    ParsedFile(
+      file.path,
+      file.content,
+      source
+        .parseAll(file.content)
+        .getOrElse(throw Exception(s"Couldn't parse ${file.path}!"))
+    )
   )
   // Find the main function
-  val mains = parsed
-    .map(_._2)
-    .flatMap(file => file.functions.map(file -> _))
+  val mains: List[(ParsedFile, FunctionDefinition)] = parsed
+    .flatMap(file => file.source.functions.map(file -> _))
     .filter(_._2.isDefined)
     .filter(_._2.name == "main")
-  val main: (Source, FunctionDefinition) =
+  // Handle the case when there are more than one main functions
+  val main: (ParsedFile, FunctionDefinition) =
     if mains.size >= 2 then throw Exception("There are more than one main!")
     else mains.headOption.getOrElse(throw Exception("No main function found!"))
   if !main._2.isDefined then throw Exception("Undefined main!")
@@ -29,12 +60,43 @@ def instrument(sourceDir: os.Path): (os.Path, String) =
   // Instrument all files
   ???
 
-/** What is the name of the file and where to put instrumentation */
-case class FileDescription(file: os.Path, instrumentationSites: List[CodeLoc])
+/**
+ * Applies the [[instrumentation]] string to the [[content]] at given
+ * [[location]]
+ */
+def applyInstrumentation(
+  instrumentation: String,
+  content: String,
+  location: CodeLoc
+): String =
+  val lines = content.linesIterator.toArray
+  assume(location.line <= lines.length)
+  assume(location.col <= lines(location.line).length)
+  val oldLine = lines(location.line)
+  val (left, right) = oldLine.splitAt(location.col)
+  val newLine = left ++ instrumentation ++ right
+  val newLines = lines.updated(location.line, newLine)
+  newLines.mkString("\n") ++ "\n"
 
-def describeFile(file: os.Path, source: Source): FileDescription =
+/** Instruments a file - adds the line counting and import */
+def instrumentFile(file: InstrumentedFile): String = ???
+
+/** Instruments the main - adds the initial call */
+def setupMain(file: InstrumentedFile, main: FunctionDefinition): String =
+  val instrumentationSetup: String = "instrumentation_setup();"
+  ???
+
+/** Calculates the setup file */
+def setupFile(files: List[InstrumentedFile]): String = ???
+
+def describeFile(file: ParsedFile): InstrumentedFile =
   // !!! Need to distinct them to remove the cases `if () {asd;}`
-  FileDescription(file, sites(source).distinct)
+  InstrumentedFile(
+    file.path,
+    file.content,
+    file.source,
+    sites(file.source).distinct
+  )
 
 /**
  * For each viable node find out where to put it. Just one for each line!

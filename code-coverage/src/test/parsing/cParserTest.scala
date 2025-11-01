@@ -241,50 +241,31 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
 
   "programs" - {
     "invalid" in {
-      file.parseAll("asd").isLeft should be(true)
-      file.parseAll("#include").isLeft should be(true)
-      file.parseAll("#include <\"").isLeft should be(true)
-      file.parseAll("a f() {").isLeft should be(true)
-      file.parseAll("a f() {} a g() {").isLeft should be(true)
+      source.parseAll("asd").isLeft should be(true)
+      source.parseAll("#include").isLeft should be(true)
+      source.parseAll("#include <\"").isLeft should be(true)
+      source.parseAll("a f() {").isLeft should be(true)
+      source.parseAll("a f() {} a g() {").isLeft should be(true)
     }
 
     "simple" in {
-      file.parseAll("").isRight should be(true)
-      file.parseAll("\na \nf()\n {}\n").isRight should be(true)
-      file.parseAll("a f(){}").isRight should be(true)
-      file.parseAll("#include \"hello\"a f() {}").isRight should be(true)
-      file
+      source.parseAll("").isRight should be(true)
+      source.parseAll("\na \nf()\n {}\n").isRight should be(true)
+      source.parseAll("a f(){}").isRight should be(true)
+      source.parseAll("#include \"hello\"a f() {}").isRight should be(true)
+      source
         .parseAll("#include \"hello\"a f() {asd; {}}a g() {}")
         .isRight should be(true)
     }
 
     "test1.c" in {
-      val test: String = """#include <stdio.h>
-        |
-        |int my_global = 45;
-        |
-        |int test() { return 0; }
-        |int doubler(int x)
-        |{
-        |    int y = x + 1;
-        |    for (int i = 0; i < 10; i++)
-        |    {
-        |        printf("%d\n", i);
-        |    }
-        |    return x * 2;
-        |}
-        |
-        |int main(int argc, char **argv)
-        |{
-        |    printf("Hello %d", doubler(6));
-        |    return 0;
-        |}""".stripMargin
+      val test: String = testing.cFile1
 
-      file.parseAll(test).value should matchPattern {
+      source.parseAll(test).value should matchPattern {
         case ast.Source(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
       }
 
-      file.parseAll(test).value.functions.head should matchPattern {
+      source.parseAll(test).value.functions.head should matchPattern {
         case FunctionDefinition(
               _,
               "test",
@@ -292,7 +273,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
             ) =>
       }
 
-      file.parseAll(test).value.functions(1) should matchPattern {
+      source.parseAll(test).value.functions(1) should matchPattern {
         case FunctionDefinition(
               _,
               "doubler",
@@ -315,7 +296,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
             ) =>
       }
 
-      file.parseAll(test).value.functions(2) should matchPattern {
+      source.parseAll(test).value.functions(2) should matchPattern {
         case FunctionDefinition(
               _,
               "main",
@@ -332,41 +313,13 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
       }
     }
     "test2.c" in {
-      val test = """#include <stdio.h>
-        |
-        |long factorial(long n)
-        |{
-        |    if (n == 0)
-        |    {
-        |        return 1;
-        |    }
-        |    else
-        |    {
-        |        return n * factorial(n - 1);
-        |    }
-        |}
-        |
-        |int main(int argc, char **argv)
-        |{
-        |    if (argc <= 1)
-        |    {
-        |        printf("Please input a number.\n");
-        |    }
-        |    else
-        |    {
-        |        long n = 0;
-        |        sscanf(argv[1], "%ld", &n);
-        |
-        |        printf("The factorial of %ld is %ld.\n", n, factorial(n));
-        |    }
-        |    return 0;
-        |}""".stripMargin
+      val test = testing.cFile2
 
-      file.parseAll(test).value should matchPattern {
+      source.parseAll(test).value should matchPattern {
         case ast.Source(_, LibraryInclude(_, "stdio.h") :: Nil, _) =>
       }
 
-      file.parseAll(test).value.functions.head should matchPattern {
+      source.parseAll(test).value.functions.head should matchPattern {
         case FunctionDefinition(
               _,
               "factorial",
@@ -391,7 +344,7 @@ class cParserTest extends AnyFreeSpec, should.Matchers, EitherValues:
               )
             ) =>
       }
-      file.parseAll(test).value.functions(1) should matchPattern {
+      source.parseAll(test).value.functions(1) should matchPattern {
         case FunctionDefinition(
               _,
               "main",
