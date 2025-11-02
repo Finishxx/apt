@@ -43,12 +43,12 @@ case class InstrumentedFile(
   val counterId: String = s"$mangled"
 
   /** Definition of the counter */
-  val counterDefinition: String = s"int $counterId[$originalLines];"
+  val counterFieldDefinition: String = s"int $counterId[$originalLines];"
 
-  val initCounterDeclaration: String =
+  val counterInitDeclaration: String =
     s"void ${mangled}__init();"
 
-  val initCounterDefinition: String =
+  val counterInitDefinition: String =
     s"void ${mangled}__init() {for (int i = 0; i < $originalLines; i++) {$counterId[i] = 0;}}"
 
 val instrumentationSource: String = "instrumentation.c"
@@ -96,7 +96,7 @@ def setupInstrumentation(
       |
       |${files
         .map(file =>
-          s"extern ${file.counterDefinition}\n${file.initCounterDeclaration}\n"
+          s"extern ${file.counterFieldDefinition}\n${file.counterInitDeclaration}\n"
         )
         .mkString("\n")}
       |
@@ -111,7 +111,14 @@ def setupInstrumentation(
      |#include <stdio.h>
      |#include <stdlib.h>
      |#include "instrumentation.h"
-     |${files.map(file => s"${file.counterDefinition}\n${file.initCounterDefinition}\n").mkString("\n")}
+     |
+     |char *outFile = "coverage.lcov";
+     |
+     |${files
+        .map(file =>
+          s"${file.counterFieldDefinition}\n${file.counterInitDefinition}\n"
+        )
+        .mkString("\n")}
      |
      |void print_result(int* hits, int linesTotal, int instrumentedLines, char* filename) {
      |  int linesHitCount = 0;
@@ -131,6 +138,7 @@ def setupInstrumentation(
      |
      |
      |void instrumentation_atexit() {
+     | freopen(outFile, "w", stdout); // <-- Add this line
      |  printf("TN:test\\n");
      |
      |  ${files

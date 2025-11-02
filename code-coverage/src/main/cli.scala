@@ -29,7 +29,6 @@ def coverage(
   val readSources = sources.map(f => f -> os.read(f))
 
   for (path, content) <- instrument(readSources.toList) do
-
     os.write.over(outDir / path, content, createFolders = true)
 
 @main
