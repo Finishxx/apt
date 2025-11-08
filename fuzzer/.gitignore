@@ -1,0 +1,28 @@
+# Mill build artifacts
+.out/
+.ivy2/
+mill-*.jar
+.bsp
+
+# Scala files
+*.class
+*.log
+
+# IntelliJ IDEA files
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# Eclipse files
+.classpath
+.project
+.settings/
+
+# Miscellaneous
+.DS_Store
+*.swp
+*.tmp
+*.bak
+*.lock
