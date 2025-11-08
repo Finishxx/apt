@@ -55,7 +55,7 @@ def fuzz(
   )
   minimize: Boolean,
   @arg(
-    "input",
+    "generator",
     'i',
     """
       |[stdin|file]; if stdin, then send inputs through stdin to the fuzzed program.
