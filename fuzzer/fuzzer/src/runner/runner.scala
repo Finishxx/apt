@@ -1,11 +1,8 @@
 package fuzzer
 package runner
 
-import cli.FuzzerConfig
 import generator.CString
 import runner.ExecutionResult.*
-
-import os.CommandResult
 
 type ExecutionId = Int
 
@@ -19,50 +16,59 @@ extension (int: Int) private def toMillis: Long = int * 100
 val timeoutExitCode: Int = 143
 
 enum ExecutionResult(input: CString):
-  case Success(input: CString) extends ExecutionResult(input)
+  case Success(input: CString, duration: Long) extends ExecutionResult(input)
   case Hang(input: CString, timeoutSeconds: Int) extends ExecutionResult(input)
-  case Crash(input: CString, exitCode: Int, output: String)
+  case Crash(input: CString, duration: Long, exitCode: Int, output: String)
       extends ExecutionResult(input)
 
 def runProgramStdin(
   program: os.Path,
   input: CString,
   executionId: ExecutionId,
-  timeoutSeconds: Int = 0
+  timeoutSeconds: Int = -1
 ): ExecutionResult =
+  val startTime = System.nanoTime()
   val callResult = os.call(
     cmd = program,
     stdin = input,
     timeout = timeoutSeconds.toMillis,
     check = false
   )
-  collectResults(input, callResult, timeoutSeconds)
+  val duration = System.nanoTime() - startTime
+
+  collectResults(input, callResult, timeoutSeconds, duration)
 
 def runProgramFile(
   program: Program,
   input: CString,
   executionId: ExecutionId,
   programInputDir: os.Path,
-  timeoutSeconds: Int = 0,
+  timeoutSeconds: Int = -1,
   removeFileAfter: Boolean = true
 ): ExecutionResult =
+  // Prepare the input file
   val inputFile: os.Path = programInputDir / executionId.toString
   os.write(inputFile, input, createFolders = true)
+  // Start and time process
+  val startTime = System.nanoTime()
   val callResult =
     os.call(
       cmd = (program, s"$inputFile"),
       timeout = timeoutSeconds.toMillis,
       check = false
     )
+  val duration = System.nanoTime() - startTime
+
   if removeFileAfter then os.remove(inputFile) // cleanup
-  collectResults(input, callResult, timeoutSeconds)
+  collectResults(input, callResult, timeoutSeconds, duration)
 
 private def collectResults(
   input: CString,
   result: os.CommandResult,
-  timeoutSeconds: Int
+  timeoutSeconds: Int,
+  duration: Long
 ): ExecutionResult =
   result.exitCode match
-    case 0                                       => Success(input)
+    case 0                                       => Success(input, duration)
     case exitCode if exitCode == timeoutExitCode => Hang(input, timeoutSeconds)
-    case exitCode => Crash(input, exitCode, result.err.toString)
+    case exitCode => Crash(input, duration, exitCode, result.err.toString)

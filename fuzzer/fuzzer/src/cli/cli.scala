@@ -32,10 +32,10 @@ enum InputType:
 
 /** Configuration of the fuzzer */
 case class FuzzerConfig(
-  program: os.Path,
-  output: os.Path,
-  minimize: Boolean,
-  input: InputType
+                         program: os.Path,
+                         output: os.Path,
+                         minimize: Boolean,
+                         inputType: InputType
 )
 
 @main
@@ -76,7 +76,7 @@ def fuzz(
     program = program,
     output = output,
     minimize = minimize,
-    input = input
+    inputType = input
   )
 
 def main(args: Array[String]): Unit = Parser(this).runOrExit(args)
