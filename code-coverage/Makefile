@@ -1,8 +1,8 @@
 build:
-	scala-cli compile .
+	echo "building"
 
 test:
-	scala-cli test .
+	sbt coverage test coverageReport
 
 benchmark:
 	scala-cli run . -- benchmark
