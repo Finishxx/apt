@@ -61,7 +61,13 @@ def fuzz(
       |[stdin|file]; if stdin, then send inputs through stdin to the fuzzed program.
       |If file, it should send them by creating a file and passing it as the first argument of the fuzzed program.""".stripMargin
   )
-  input: InputType
+  input: InputType,
+  @arg(
+    "timeout",
+    't',
+    "The timeout in seconds before your fuzzer will be asked to stop, not implemented atm!"
+  )
+  timeout: Option[Int]
 ): Unit =
   require(os.isExecutable(program))
   require(os.isDir(output))
