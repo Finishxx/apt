@@ -2,16 +2,8 @@ package fuzzer
 
 import cli.{FuzzerConfig, InputType}
 import generator.{CString, Generator, randomCString}
-import minimize.Minimizer
 import oracle.{AsanOracle, BugSignature, Oracle, OracleVerdict}
-import runner.{
-  ExecutionId,
-  ExecutionResult,
-  Program,
-  Runner,
-  runProgramFile,
-  runProgramStdin
-}
+import runner.*
 
 case class Statistics()
 
@@ -72,4 +64,4 @@ def fuzzerMain(config: FuzzerConfig): Unit =
               // Does this smaller input produce the *exact same* bug?
               oracle.classify(testResult).contains(sig)
 
-          // Minimize
+        // Minimize
